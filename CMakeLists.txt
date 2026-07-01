@@ -4,12 +4,14 @@ project(assist_sofaglfw)
 # macro(sofa_create_package_with_targets)
 # endmacro()
 
-
+set(SOFAGLFW_USEX11 OFF CACHE BOOL "" FORCE)
 #Add real sofapython 3 module (change callback to let libraries where they should in the lib directoory)
 add_sofa_plugin(simpleini)
 add_sofa_plugin(SofaGLFW/SofaGLFW)
 add_sofa_plugin(SofaGLFW/SofaImGui)
-# target_compile_definitions(SofaGLFW PRIVATE SOFAGLFW_USEX11_INTERNAL=OFF)
+add_sofa_plugin(SofaGLFW/exe)
+
+target_compile_definitions(SofaGLFW PRIVATE SOFAGLFW_USEX11_INTERNAL=OFF)
 # target_compile_definitions(SofaGLFW PRIVATE GLFW_BUILD_WAYLAND=ON)
 
 
