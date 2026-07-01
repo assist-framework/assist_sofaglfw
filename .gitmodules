@@ -1,0 +1,6 @@
+[submodule "SofaGLFW"]
+	path = SofaGLFW
+	url = https://github.com/sofa-framework/SofaGLFW.git
+[submodule "simpleini"]
+	path = simpleini
+	url = https://github.com/brofield/simpleini.git
