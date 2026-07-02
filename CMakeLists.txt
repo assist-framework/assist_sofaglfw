@@ -1,56 +1,56 @@
 cmake_minimum_required(VERSION 3.5)
 project(assist_sofaglfw)
 
-# macro(sofa_create_package_with_targets)
-# endmacro()
+set(CMAKE_CXX_STANDARD 17)
+add_compile_options(-Wall -Wextra -Wpedantic -Wno-deprecated -Wno-deprecated-declarations)
+set(CMAKE_CXX_FLAGS -Wl,--no-as-needed)
 
-set(SOFAGLFW_USEX11 OFF CACHE BOOL "" FORCE)
-#Add real sofapython 3 module (change callback to let libraries where they should in the lib directoory)
-add_sofa_plugin(simpleini)
+macro(sofa_fetch_dependency)
+endmacro()
+
+add_subdirectory(simpleini)
+add_subdirectory(nativefiledialog-extended)
+
+find_package(imgui)
+
+set(imgui_SOURCE_DIR "${imgui_SOURCE_DIR}/imgui")
+set(ImPlot_SOURCE_DIR "${implot_SOURCE_DIR}/implot")
+
+message("POPOI : ${imgui_SOURCE_DIR}")
+set(IconFontCppHeaders_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/IconFontCppHeaders)
+
 add_sofa_plugin(SofaGLFW/SofaGLFW)
+target_compile_definitions(SofaGLFW PRIVATE GLFW_PLATFORM=3)
+target_compile_definitions(SofaGLFW PRIVATE GLFW_PLATFORM_X11=3)
+
 add_sofa_plugin(SofaGLFW/SofaImGui)
-add_sofa_plugin(SofaGLFW/exe)
 
-target_compile_definitions(SofaGLFW PRIVATE SOFAGLFW_USEX11_INTERNAL=OFF)
-# target_compile_definitions(SofaGLFW PRIVATE GLFW_BUILD_WAYLAND=ON)
+#add_sofa_plugin(SofaGLFW/exe)
+
+include_directories(src/)
+
+file(GLOB_RECURSE HEADER_FILES
+    "src/*.h"
+    "src/*.inl"
+)
+
+file(GLOB_RECURSE SOURCE_FILES
+    "src/*.cpp"
+)
+
+find_package(assist_sofa REQUIRED)
+find_package(assist_imgui REQUIRED)
 
 
-# add_sofa_plugin(SofaGLFW/SofaImGui)
-# add_sofa_python(SofaGLFW/exe)
+add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
+target_link_libraries(${PROJECT_NAME}
+    assist_sofa
+    assist_imgui
+    SofaImGui
+)
 
-# set(CMAKE_CXX_STANDARD 17)
-# add_compile_options(-Wall -Wextra -Wpedantic -Wno-deprecated -Wno-deprecated-declarations)
-#
-# set(CMAKE_CXX_FLAGS -Wl,--no-as-needed)
-#
-# include_directories(src/)
-#
-# file(GLOB_RECURSE HEADER_FILES
-#     "src/*.h"
-#     "src/*.inl"
-# )
-#
-# file(GLOB_RECURSE SOURCE_FILES
-#     "src/*.cpp"
-# )
-#
-# find_package(assist_sofa REQUIRED)
-#
-# find_package(SofaPython3::Plugin REQUIRED)
-#
-# add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
-# target_link_libraries(${PROJECT_NAME}
-#     assist_pylib
-#     assist_sofa
-#     SofaPython3::Plugin
-# )
-#
-# assist_create_autoload(${PROJECT_NAME}
-#     assist_pylib
-#     assist_sofa
-# )
-#
-# ##Copy Sofapython dir to install
-# add_custom_target(copy_python3 ALL
-#     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_BINARY_DIR}/lib/python3 ${ASSIST_INSTALL_LIBS}/python3
-# )
+assist_create_autoload(${PROJECT_NAME}
+    assist_sofa
+    assist_imgui
+)
+
