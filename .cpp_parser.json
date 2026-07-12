@@ -1,0 +1,42 @@
+{
+    "dependencies": "assist_sofa;assist_imgui;assist_glfw;SofaImGui",
+    "module": "assist_sofaglfw",
+    "sources": {
+        "src/SofaGui.cpp": {
+            "factories": {
+                "visual::CustomGUIFactory": {
+                    "RegisterClass": [
+                        {
+                            "class": "SofaGui",
+                            "params": [
+                                "\"Custom gui to inspect registered factories\""
+                            ]
+                        }
+                    ]
+                }
+            },
+            "file_hash": "5a3fd49c601acdc3",
+            "include_path": "SofaGui.cpp"
+        },
+        "src/SofaGui.h": {
+            "classes": {
+                "SofaGui": {
+                    "bases": [
+                        "visual::BaseCustomGUI",
+                        "sofaglfw::SofaGLFWBaseGUI"
+                    ],
+                    "members": {
+                        "m_engine": "sofaimgui::ImGuiGUIEngine"
+                    },
+                    "methods": [
+                        "SofaGui()",
+                        "void draw(visual::MainWindow* mw) override"
+                    ],
+                    "namespace": "assist::visual::imgui"
+                }
+            },
+            "file_hash": "23b82eb2664cbfbb",
+            "include_path": "SofaGui.h"
+        }
+    }
+}
