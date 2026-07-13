@@ -30,12 +30,12 @@
                     },
                     "methods": [
                         "SofaGui()",
-                        "void draw(visual::MainWindow* mw) override"
+                        "void draw(visual::MainWindow* ) override"
                     ],
                     "namespace": "assist::visual::imgui"
                 }
             },
-            "file_hash": "23b82eb2664cbfbb",
+            "file_hash": "402dddbf2bc55160",
             "include_path": "SofaGui.h"
         }
     }

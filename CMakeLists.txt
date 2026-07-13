@@ -13,17 +13,21 @@ add_subdirectory(nativefiledialog-extended)
 
 find_package(imgui)
 
-set(imgui_SOURCE_DIR "${imgui_SOURCE_DIR}/imgui")
-set(ImPlot_SOURCE_DIR "${implot_SOURCE_DIR}/implot")
 
-message("POPOI : ${imgui_SOURCE_DIR}")
+# add_subdirectory(assist_imgui_docking)
+# set(imgui_SOURCE_DIR "${imgui_SOURCE_DIR}/imgui")
+
+set(imgui_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/imgui-docking")
+
+set(ImPlot_SOURCE_DIR "${implot_SOURCE_DIR}/implot")
 set(IconFontCppHeaders_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/IconFontCppHeaders)
 
 add_sofa_plugin(SofaGLFW/SofaGLFW)
 target_compile_definitions(SofaGLFW PRIVATE GLFW_PLATFORM=3)
 target_compile_definitions(SofaGLFW PRIVATE GLFW_PLATFORM_X11=3)
 
-add_sofa_plugin(SofaGLFW/SofaImGui)
+# add_sofa_plugin(SofaGLFW/SofaImGui)
+# target_link_libraries(SofaImGui PRIVATE assist_imgui_docking)
 
 #add_sofa_plugin(SofaGLFW/exe)
 

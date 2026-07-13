@@ -1,3 +1,10 @@
+import os
+
+os.environ["SOFA_ROOT"] = "/home/hadrien/travail/Assist-dev/build/Clang-RelWithDebInfo/"
+os.environ["SOFA_PLUGIN_PATH"] = "/home/hadrien/travail/Assist-dev/build/Clang-RelWithDebInfo/"
+os.environ["SOFA_DATA_PATH"] = "/home/hadrien/travail/Assist-dev/assist/simulation/assist_sofa/sofa/share/"
+
+
 import Sofa
 import Sofa.Core
 import SofaRuntime
@@ -36,7 +43,7 @@ def main():
 
     Sofa.Simulation.init(root)
 
-    Sofa.Gui.GUIManager.Init("Sofa GUI", "qglviewer")
+    Sofa.Gui.GUIManager.Init("Sofa GUI", "imgui")
     Sofa.Gui.GUIManager.createGUI(root, __file__)
     Sofa.Gui.GUIManager.SetDimension(1200, 900)
     Sofa.Gui.GUIManager.MainLoop(root)
