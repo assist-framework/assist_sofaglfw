@@ -9,6 +9,7 @@
 	path = nativefiledialog-extended
 	url = https://github.com/btzy/nativefiledialog-extended
 	branch = master
+	update = none
 [submodule "IconFontCppHeaders"]
 	path = IconFontCppHeaders
 	url = https://github.com/juliettef/IconFontCppHeaders
