@@ -13,6 +13,7 @@
 [submodule "IconFontCppHeaders"]
 	path = IconFontCppHeaders
 	url = https://github.com/juliettef/IconFontCppHeaders
+	update = none
 [submodule "imgui-docking"]
 	path = imgui-docking
 	url = https://github.com/ocornut/imgui.git
