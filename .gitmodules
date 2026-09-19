@@ -18,3 +18,4 @@
 	path = imgui-docking
 	url = https://github.com/ocornut/imgui.git
 	branch = docking
+	update = none
