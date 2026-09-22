@@ -2,8 +2,7 @@ cmake_minimum_required(VERSION 3.10)
 project(assist_imgui_docking)
 
 set(CMAKE_CXX_STANDARD 17)
-add_compile_options(-Wall -Wextra -Wpedantic -Wno-deprecated -Wno-deprecated-declarations)
-set(CMAKE_CXX_FLAGS -Wl,--no-as-needed)
+add_compile_options(-Wno-deprecated -Wno-deprecated-declarations)
 
 include_directories(src/)
 
