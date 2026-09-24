@@ -1,5 +1,5 @@
 {
-    "dependencies": "assist_sofa;assist_imgui;assist_glfw;SofaImGui",
+    "dependencies": "assist_sofa;assist_imgui;assist_glfw;assist_sofaglfw_upstream",
     "module": "assist_sofaglfw",
     "sources": {
         "src/SofaGui.cpp": {
@@ -9,34 +9,41 @@
                         {
                             "class": "SofaGui",
                             "params": [
-                                "\"Custom gui to inspect registered factories\""
+                                "\"Open the upstream SOFA ImGui interface for an Assist SofaRoot\""
                             ]
                         }
                     ]
                 }
             },
-            "file_hash": "5a3fd49c601acdc3",
+            "file_hash": "7cbc0b4f0aa31005",
             "include_path": "SofaGui.cpp"
         },
         "src/SofaGui.h": {
             "classes": {
                 "SofaGui": {
                     "bases": [
-                        "visual::BaseCustomGUI",
-                        "sofaglfw::SofaGLFWBaseGUI"
+                        "visual::BaseCustomGUI"
                     ],
                     "members": {
-                        "m_engine": "sofaimgui::ImGuiGUIEngine"
+                        "m_viewer": "SofaViewer"
                     },
-                    "methods": [
-                        "SofaGui()",
-                        "void draw(visual::MainWindow* ) override"
-                    ],
                     "namespace": "assist::visual::imgui"
                 }
             },
-            "file_hash": "402dddbf2bc55160",
+            "file_hash": "d18a28d7766fcc1f",
             "include_path": "SofaGui.h"
+        },
+        "src/SofaViewer.h": {
+            "classes": {
+                "SofaViewer": {
+                    "members": {
+                        "m_impl": "std::shared_ptr<Impl>"
+                    },
+                    "namespace": "assist::visual::imgui"
+                }
+            },
+            "file_hash": "de7db00ce4d30975",
+            "include_path": "SofaViewer.h"
         }
     }
 }
