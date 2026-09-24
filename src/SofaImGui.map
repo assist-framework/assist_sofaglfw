@@ -1,0 +1,8 @@
+{
+    global:
+        *sofaimgui*;
+        *SofaImGui*;
+        initExternalModule;
+        getModule*;
+    local: *;
+};
