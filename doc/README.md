@@ -33,10 +33,11 @@ OpenGL resources with the SOFA context active. The initial window size is
 with the ImGui revision pinned by SOFA and its ImGui symbols are private to
 that library; the ASSIST panel continues to use ASSIST's ImGui version.
 
-The bridge lives in `src/`. SOFA GLFW, SOFA ImGui, and the docking ImGui
-submodules are unmodified. SOFA's `imoguizmo` dependency is fetched by CMake
-at its pinned revision on first configuration. An X11 display and an OpenGL
-context are required to open the window.
+The bridge lives in `src/`. SOFA GLFW, SOFA ImGui, docking ImGui, and
+`imoguizmo` are Git submodules at pinned commits. Initialize them with
+`git submodule update --init --recursive` before building; this plugin does
+not fetch sources from CMake. An X11 display and an OpenGL context are
+required to open the window.
 
 Runtime preferences are written under `$XDG_CONFIG_HOME/assist/sofa-glfw`
 (or `~/.config/assist/sofa-glfw` when `XDG_CONFIG_HOME` is unset). They are

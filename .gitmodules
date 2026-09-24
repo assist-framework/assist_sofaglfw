@@ -19,3 +19,7 @@
 	url = https://github.com/ocornut/imgui.git
 	branch = docking
 	update = none
+[submodule "imoguizmo"]
+	path = imoguizmo
+	url = https://github.com/sofa-framework/imoguizmo.git
+	update = none
