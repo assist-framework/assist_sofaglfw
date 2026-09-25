@@ -20,13 +20,13 @@ if(NOT EXISTS "${imgui_SOURCE_DIR}/imgui.cpp" OR NOT EXISTS "${imoguizmo_SOURCE_
     message(FATAL_ERROR "Initialize the imgui-docking and imoguizmo Git submodules before building assist_sofaglfw")
 endif()
 
-add_sofa_plugin(SofaGLFW/SofaGLFW)
+add_subdirectory(SofaGLFW/SofaGLFW)
 target_compile_definitions(SofaGLFW PRIVATE GLFW_PLATFORM=3)
 target_compile_definitions(SofaGLFW PRIVATE GLFW_PLATFORM_X11=3)
 target_compile_definitions(SofaGLFW PRIVATE glfwTerminate=assist_sofaglfw_glfw_terminate)
 target_sources(SofaGLFW PRIVATE src/GlfwGuard.cpp)
 
-add_sofa_plugin(SofaGLFW/SofaImGui)
+add_subdirectory(SofaGLFW/SofaImGui)
 if(UNIX AND NOT APPLE)
     target_link_options(SofaImGui PRIVATE
         "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/SofaImGui.map"
