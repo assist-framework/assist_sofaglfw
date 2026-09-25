@@ -57,6 +57,7 @@ target_include_directories(assist_sofaglfw_upstream PUBLIC src/)
 target_link_libraries(assist_sofaglfw_upstream PRIVATE assist_sofa SofaImGui)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
+assist_create_plugin(${PROJECT_NAME})
 target_link_libraries(${PROJECT_NAME}
     assist_sofa
     assist_imgui
