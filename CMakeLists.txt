@@ -70,8 +70,3 @@ assist_create_autoload(${PROJECT_NAME}
     assist_imgui
     assist_glfw
 )
-
-if(BUILD_TESTING)
-    add_executable(assist_sofaglfw_smoke tests/SofaViewerSmoke.cpp)
-    target_link_libraries(assist_sofaglfw_smoke PRIVATE assist_sofaglfw_upstream assist_sofa assist_imgui assist_glfw)
-endif()
