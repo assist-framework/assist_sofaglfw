@@ -2,6 +2,10 @@
     "dependencies": "assist_sofa;assist_imgui;assist_glfw;assist_sofaglfw_upstream",
     "module": "assist_sofaglfw",
     "sources": {
+        "src/AssistSofaUpstreamBridge.h": {
+            "file_hash": "2fb08ebbf1839260",
+            "include_path": "AssistSofaUpstreamBridge.h"
+        },
         "src/SofaGui.cpp": {
             "factories": {
                 "visual::CustomGUIFactory": {
@@ -15,7 +19,7 @@
                     ]
                 }
             },
-            "file_hash": "7cbc0b4f0aa31005",
+            "file_hash": "625aeeca33154068",
             "include_path": "SofaGui.cpp"
         },
         "src/SofaGui.h": {
@@ -33,6 +37,29 @@
             "file_hash": "d18a28d7766fcc1f",
             "include_path": "SofaGui.h"
         },
+        "src/SofaStandalone.cpp": {
+            "classes": {
+                "SofaStandaloneController": {
+                    "members": {
+                        "m_installed": "bool",
+                        "m_viewer": "SofaViewer"
+                    },
+                    "methods": [
+                        "void install()",
+                        "void tick()"
+                    ],
+                    "namespace": "assist::visual::imgui"
+                },
+                "StandaloneBootstrap": {
+                    "methods": [
+                        "StandaloneBootstrap()"
+                    ],
+                    "namespace": "assist::visual::imgui"
+                }
+            },
+            "file_hash": "5757c70053200cc7",
+            "include_path": "SofaStandalone.cpp"
+        },
         "src/SofaViewer.h": {
             "classes": {
                 "SofaViewer": {
@@ -42,7 +69,7 @@
                     "namespace": "assist::visual::imgui"
                 }
             },
-            "file_hash": "de7db00ce4d30975",
+            "file_hash": "b65faa02f37b557e",
             "include_path": "SofaViewer.h"
         }
     }

@@ -20,6 +20,8 @@ if(NOT EXISTS "${imgui_SOURCE_DIR}/imgui.cpp" OR NOT EXISTS "${imoguizmo_SOURCE_
     message(FATAL_ERROR "Initialize the imgui-docking and imoguizmo Git submodules before building assist_sofaglfw")
 endif()
 
+# Keep SofaGLFW/SofaImGui entirely upstream. The only additions are sources
+# owned by this plugin and injected at build time; no upstream file is patched.
 add_subdirectory(SofaGLFW/SofaGLFW)
 target_compile_definitions(SofaGLFW PRIVATE GLFW_PLATFORM=3)
 target_compile_definitions(SofaGLFW PRIVATE GLFW_PLATFORM_X11=3)
@@ -27,13 +29,17 @@ target_compile_definitions(SofaGLFW PRIVATE glfwTerminate=assist_sofaglfw_glfw_t
 target_sources(SofaGLFW PRIVATE src/GlfwGuard.cpp)
 
 add_subdirectory(SofaGLFW/SofaImGui)
+
+# This tiny extension is compiled *inside* SofaImGui so it uses exactly the
+# Dear ImGui ABI/version selected by upstream SofaImGui. It registers an
+# AdditionalGUI named "ASSIST" through SofaImGui's public extension API.
+target_sources(SofaImGui PRIVATE upstream/AssistSofaImGuiExtension.cpp)
+
 if(UNIX AND NOT APPLE)
     target_link_options(SofaImGui PRIVATE
         "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/SofaImGui.map"
         "LINKER:-Bsymbolic")
 endif()
-
-#add_sofa_plugin(SofaGLFW/exe)
 
 include_directories(src/)
 
@@ -51,7 +57,8 @@ find_package(assist_sofa REQUIRED)
 find_package(assist_imgui REQUIRED)
 find_package(assist_glfw REQUIRED)
 
-
+# ABI boundary: code that directly instantiates upstream SofaImGui lives here,
+# separately from ASSIST's own ImGui-facing plugin target.
 add_library(assist_sofaglfw_upstream SHARED src/SofaViewer.cpp)
 target_include_directories(assist_sofaglfw_upstream PUBLIC src/)
 target_link_libraries(assist_sofaglfw_upstream PRIVATE assist_sofa SofaImGui)
@@ -70,3 +77,12 @@ assist_create_autoload(${PROJECT_NAME}
     assist_imgui
     assist_glfw
 )
+
+# Small standalone entry point. It intentionally reuses assist_main instead of
+# duplicating ASSIST initialization/argument parsing. This keeps every current
+# and future AST loader (.scn/.flow/.ts/.cm/...) on the exact normal code path.
+add_executable(assist_runSofa standalone/assist_sofa.cpp)
+set_target_properties(assist_runSofa PROPERTIES OUTPUT_NAME assist_sofa)
+
+include(GNUInstallDirs)
+install(TARGETS assist_runSofa RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

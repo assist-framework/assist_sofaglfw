@@ -15,6 +15,12 @@ public:
     void close();
     bool isOpen() const;
 
+    // Window navigation helpers. They never transfer ownership of either
+    // window; they only show/focus windows already owned by ASSIST/SofaGLFW.
+    bool showAssistWindow();
+    bool focusSofaWindow();
+    bool isStandaloneMode() const;
+
 private:
     struct Impl;
     std::shared_ptr<Impl> m_impl;

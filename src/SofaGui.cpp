@@ -11,7 +11,10 @@ SofaGui::~SofaGui() = default;
 
 void SofaGui::draw(visual::MainWindow *) {
     if (m_viewer.isOpen()) {
-        ImGui::TextUnformatted("The SOFA ImGui interface is open in its own GLFW window.");
+        ImGui::TextUnformatted("The upstream SOFA ImGui interface is open in its own GLFW window.");
+        ImGui::TextUnformatted("F10 from the SOFA window returns to ASSIST.");
+        if (ImGui::Button("Focus SOFA GUI")) m_viewer.focusSofaWindow();
+        ImGui::SameLine();
         if (ImGui::Button("Close SOFA GUI")) m_viewer.close();
         return;
     }

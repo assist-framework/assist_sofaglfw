@@ -4,5 +4,6 @@
         *SofaImGui*;
         initExternalModule;
         getModule*;
+        assist_sofaglfw_*;
     local: *;
 };

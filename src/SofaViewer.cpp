@@ -1,4 +1,5 @@
 #include <SofaViewer.h>
+#include <AssistSofaUpstreamBridge.h>
 #include <assist/sofaplugin/SofaRoot.h>
 #include <assist/core/helper/Scheduler.h>
 #include <SofaImGui/ImGuiGUI.h>
@@ -10,11 +11,24 @@
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
+#include <string_view>
 
 namespace assist::visual::imgui {
 
 namespace {
 SofaViewer * activeViewer = nullptr;
+GLFWkeyfun previousSofaKeyCallback = nullptr;
+GLFWwindowclosefun previousAssistCloseCallback = nullptr;
+
+bool environmentFlag(const char * name)
+{
+    const char * value = std::getenv(name);
+    if (!value || !*value)
+        return false;
+
+    const std::string_view v(value);
+    return v != "0" && v != "false" && v != "FALSE" && v != "off" && v != "OFF" && v != "no" && v != "NO";
+}
 
 struct RestoreGLFWContext {
     explicit RestoreGLFWContext(GLFWwindow * context) : previous(context) {}
@@ -29,6 +43,37 @@ std::filesystem::path configurationPath() {
         return std::filesystem::path(home) / ".config" / "assist" / "sofa-glfw";
     return std::filesystem::temp_directory_path() / "assist-sofa-glfw";
 }
+
+void sofaKeyCallback(GLFWwindow * window, int key, int scancode, int action, int mods)
+{
+    // F10 is intentionally outside SofaImGui's documented shortcuts (F11,
+    // Escape, Space and Ctrl+A/B/O/R). Keep the upstream callback chained so
+    // SOFA/ImGui receives every event exactly as before.
+    if (action == GLFW_PRESS && key == GLFW_KEY_F10 && activeViewer)
+        activeViewer->showAssistWindow();
+
+    if (previousSofaKeyCallback && previousSofaKeyCallback != sofaKeyCallback)
+        previousSofaKeyCallback(window, key, scancode, action, mods);
+}
+
+void assistCloseCallback(GLFWwindow * window)
+{
+    // In standalone mode the hidden ASSIST window is the process/lifetime
+    // anchor. Closing it while SOFA is still open therefore means "hide
+    // ASSIST", not "quit the whole application". Do not forward this one
+    // close request to ASSIST: its original callback may initiate application
+    // shutdown before glfwWindowShouldClose can be cleared.
+    if (activeViewer && activeViewer->isOpen() && activeViewer->isStandaloneMode())
+    {
+        glfwSetWindowShouldClose(window, GLFW_FALSE);
+        glfwHideWindow(window);
+        return;
+    }
+
+    if (previousAssistCloseCallback && previousAssistCloseCallback != assistCloseCallback)
+        previousAssistCloseCallback(window);
+}
+
 }
 
 struct SofaViewer::Impl {
@@ -37,6 +82,9 @@ struct SofaViewer::Impl {
     core::helper::Scheduler::SchedulingFunction previousAnimation;
     double previousPeriod = 0.0;
     bool hadAnimation = false;
+    bool standalone = false;
+    bool assistWindowHidden = false;
+    bool callbacksInstalled = false;
     GLFWwindow * hostWindow = nullptr;
     GLFWwindow * sofaWindow = nullptr;
     sofa::helper::visual::DrawTool * previousDrawTool = nullptr;
@@ -55,6 +103,8 @@ bool SofaViewer::open(sofaplugin::SofaRoot * root) {
         std::cerr << "[SofaGui] Close the other SOFA GUI before opening another.\n";
         return false;
     }
+
+    m_impl->standalone = environmentFlag("ASSIST_SOFA_STANDALONE");
     m_impl->hostWindow = glfwGetCurrentContext();
     RestoreGLFWContext restoreContext(m_impl->hostWindow);
     m_impl->previousConfigPath = sofa::gui::common::BaseGUI::getConfigDirectoryPath();
@@ -100,6 +150,26 @@ bool SofaViewer::open(sofaplugin::SofaRoot * root) {
 
     m_impl->viewer = std::move(viewer);
     activeViewer = this;
+
+    // Register the ASSIST panel through SofaImGui's public AdditionalGUI API.
+    // The implementation is compiled into the SofaImGui target so it uses
+    // exactly SofaImGui's own Dear ImGui ABI, while this bridge remains free of
+    // SofaImGui ImGui symbols.
+    assist_sofaglfw_set_assist_window(m_impl->hostWindow);
+    assist_sofaglfw_register_additional_gui();
+
+    if (m_impl->sofaWindow) {
+        previousSofaKeyCallback = glfwSetKeyCallback(m_impl->sofaWindow, sofaKeyCallback);
+        m_impl->callbacksInstalled = true;
+    }
+
+    if (m_impl->standalone && m_impl->hostWindow && m_impl->hostWindow != m_impl->sofaWindow) {
+        previousAssistCloseCallback = glfwSetWindowCloseCallback(m_impl->hostWindow, assistCloseCallback);
+        glfwSetWindowShouldClose(m_impl->hostWindow, GLFW_FALSE);
+        glfwHideWindow(m_impl->hostWindow);
+        m_impl->assistWindowHidden = true;
+    }
+
     core::helper::Scheduler::addScheduler(this, "SofaImGui", [this, weak = std::weak_ptr<Impl>(m_impl)]() {
         auto state = weak.lock();
         if (!state || !state->viewer) return;
@@ -116,6 +186,24 @@ bool SofaViewer::open(sofaplugin::SofaRoot * root) {
 void SofaViewer::close() {
     if (!m_impl->viewer && !m_impl->root) return;
     core::helper::Scheduler::removeScheduler(this);
+
+    // Restore the SOFA callback only while its window is still alive. A user
+    // close is processed inside SofaGLFW::runLoop(), which destroys the GLFW
+    // window and clears the GUI engine before this method is entered.
+    auto * closingBase = m_impl->viewer
+        ? dynamic_cast<sofaglfw::SofaGLFWBaseGUI *>(m_impl->viewer->getViewer())
+        : nullptr;
+    const bool sofaWindowStillAlive = closingBase && closingBase->getGUIEngine();
+    if (m_impl->callbacksInstalled && m_impl->sofaWindow && sofaWindowStillAlive) {
+        glfwSetKeyCallback(m_impl->sofaWindow, previousSofaKeyCallback);
+    }
+    previousSofaKeyCallback = nullptr;
+    if (m_impl->standalone && m_impl->hostWindow) {
+        glfwSetWindowCloseCallback(m_impl->hostWindow, previousAssistCloseCallback);
+        previousAssistCloseCallback = nullptr;
+    }
+    m_impl->callbacksInstalled = false;
+
     if (activeViewer == this) activeViewer = nullptr;
     RestoreGLFWContext restoreContext(m_impl->hostWindow);
     if (m_impl->viewer) {
@@ -135,15 +223,52 @@ void SofaViewer::close() {
     if (m_impl->hadAnimation && m_impl->root) {
         core::helper::Scheduler::addScheduler(m_impl->root.get(), "SofaAnimate", m_impl->previousAnimation, m_impl->previousPeriod);
     }
+
+    // A standalone SOFA window closing must not leave the process apparently
+    // dead. Bring the still-owned ASSIST window back instead.
+    if (m_impl->standalone && m_impl->hostWindow)
+        showAssistWindow();
+
+    assist_sofaglfw_set_assist_window(nullptr);
     m_impl->root.reset();
     m_impl->previousAnimation = {};
     m_impl->hadAnimation = false;
+    m_impl->standalone = false;
+    m_impl->assistWindowHidden = false;
     m_impl->sofaWindow = nullptr;
     m_impl->hostWindow = nullptr;
 }
 
 bool SofaViewer::isOpen() const {
     return m_impl->viewer != nullptr;
+}
+
+bool SofaViewer::showAssistWindow() {
+    if (!m_impl->hostWindow)
+        return false;
+
+    glfwSetWindowShouldClose(m_impl->hostWindow, GLFW_FALSE);
+    glfwShowWindow(m_impl->hostWindow);
+    if (glfwGetWindowAttrib(m_impl->hostWindow, GLFW_ICONIFIED) == GLFW_TRUE)
+        glfwRestoreWindow(m_impl->hostWindow);
+    glfwFocusWindow(m_impl->hostWindow);
+    m_impl->assistWindowHidden = false;
+    return true;
+}
+
+bool SofaViewer::focusSofaWindow() {
+    if (!m_impl->sofaWindow)
+        return false;
+
+    glfwShowWindow(m_impl->sofaWindow);
+    if (glfwGetWindowAttrib(m_impl->sofaWindow, GLFW_ICONIFIED) == GLFW_TRUE)
+        glfwRestoreWindow(m_impl->sofaWindow);
+    glfwFocusWindow(m_impl->sofaWindow);
+    return true;
+}
+
+bool SofaViewer::isStandaloneMode() const {
+    return m_impl->standalone;
 }
 
 }
