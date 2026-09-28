@@ -7,10 +7,9 @@ normally.
 
 The plugin has two modes:
 
-1. the normal ASSIST `SofaGui` panel can open SofaImGui for any loaded
-   `SofaRoot`;
-2. the `assist_sofa` executable starts ASSIST in a SOFA-primary standalone
-   mode.
+1. the ASSIST `SofaGui` tab renders loaded `SofaRoot` scenes and can optionally
+   open upstream SofaImGui;
+2. the `assist_sofa` executable starts ASSIST with that tab selected.
 
 ## Standalone launcher
 
@@ -22,45 +21,38 @@ assist_sofa scene.cm
 ```
 
 `assist_sofa` does **not** implement another scene loader and does not duplicate
-ASSIST initialization. It executes the normal `assist_main`, forwards all
-arguments unchanged and enables two environment flags:
+ASSIST initialization. It executes the normal `assist_gui`, forwards user
+arguments unchanged, adds `-load assist_sofaglfw`, and enables one environment flag:
 
 ```text
-ASSIST_SOFA_STANDALONE=1
 ASSIST_SOFA_AUTOSTART=1
 ```
 
 Consequently the scene extension is handled by the normal
 `AstParserRegistry`. If `.cm`, `.flow`, `.ts`, `.scn`, or a future format loads a
-`SofaRoot`, the first `SofaRoot` is automatically opened with upstream
-SofaImGui. If a file contains no `SofaRoot`, ASSIST simply remains the visible
-interface.
+`SofaRoot`, ASSIST automatically opens a `SofaGui` tab. If a file contains no
+`SofaRoot`, ASSIST remains in its ordinary interface.
 
-The launcher first looks for `assist_main` next to itself and then in `PATH`.
+The launcher first looks for `assist_gui` next to itself and then in `PATH`.
 It can be overridden with:
 
 ```bash
-ASSIST_MAIN_EXECUTABLE=/path/to/assist_main assist_sofa scene.scn
+ASSIST_GUI_EXECUTABLE=/path/to/assist_gui assist_sofa scene.scn
 ```
 
 Use `assist_sofa --assist-sofa-help` for the launcher-specific help. All other
-arguments are passed to `assist_main` unchanged.
+arguments are passed to `assist_gui` unchanged.
 
 ## Switching between SOFA and ASSIST
 
-In standalone mode the ASSIST GLFW window is **hidden, not destroyed** after
-SofaImGui has opened. This is important: ASSIST still owns the application
-lifetime and scheduler.
+The SOFA viewport is rendered by an ASSIST `OpenGlViewer` inside `SofaGui`.
+ASSIST owns the primary GLFW window, ImGui context, and scheduler. Press
+**F10** or click **ASSIST GUI** to select the normal GUI panel and create editor
+or other specialized tabs. Select `SofaGui` to return to the SOFA viewport.
 
-From the SOFA window:
-
-- press **F10** to show and focus ASSIST;
-- open **Windows > ASSIST** to display the small upstream SofaImGui extension
-  panel, then click **Show / focus ASSIST**;
-- closing the SOFA GUI brings the ASSIST window back instead of leaving the
-  application with no visible window;
-- closing the ASSIST host while the SOFA standalone window is active hides the
-  host instead of terminating the process.
+The **Open upstream SOFA GUI** button remains available when the complete
+upstream SofaImGui interface is needed. It is an optional second window and
+is not used by the normal `assist_sofa` launch path.
 
 The `ASSIST` panel uses SofaImGui's public `BaseAdditionalGUI` /
 `MainAdditionGUIRegistry` extension API when that API is available in the
@@ -73,8 +65,8 @@ bridge still builds without that panel and F10 remains the navigation path.
 
 1. Load a scene containing a `SofaRoot` and load/autoload `assist_sofaglfw`.
 2. In ASSIST's **Custom Gui** selector, create **SofaGui**.
-3. Click the `SofaRoot` name.
-4. Use **Focus SOFA GUI** to return to SofaImGui, or close it normally.
+3. The SOFA scene is rendered in the ASSIST tab. Optionally open upstream
+   SofaImGui with the button above the viewport.
 
 Only one SofaImGui viewer is opened by this bridge at a time. The existing
 ASSIST scheduler callback for the selected `SofaRoot` is temporarily suspended

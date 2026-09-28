@@ -56,6 +56,8 @@ list(REMOVE_ITEM SOURCE_FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/SofaViewer.cpp" "
 find_package(assist_sofa REQUIRED)
 find_package(assist_imgui REQUIRED)
 find_package(assist_glfw REQUIRED)
+find_package(assist_imgui_gl REQUIRED)
+find_package(assist_sofa_gl REQUIRED)
 
 # ABI boundary: code that directly instantiates upstream SofaImGui lives here,
 # separately from ASSIST's own ImGui-facing plugin target.
@@ -69,6 +71,8 @@ target_link_libraries(${PROJECT_NAME}
     assist_sofa
     assist_imgui
     assist_glfw
+    assist_imgui_gl
+    assist_sofa_gl
     assist_sofaglfw_upstream
 )
 
@@ -76,6 +80,8 @@ assist_create_autoload(${PROJECT_NAME}
     assist_sofa
     assist_imgui
     assist_glfw
+    assist_imgui_gl
+    assist_sofa_gl
 )
 
 # Small standalone entry point. It intentionally reuses assist_main instead of

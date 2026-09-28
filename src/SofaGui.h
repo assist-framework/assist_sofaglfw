@@ -1,6 +1,7 @@
 #pragma once
 
 #include <assist/visual/custom_gui/BaseCustomGUI.h>
+#include <assist/gl/OpenGlViewer.h>
 #include <SofaViewer.h>
 
 namespace assist::visual::imgui {
@@ -14,6 +15,7 @@ protected:
     void draw(visual::MainWindow * window) override;
 
 private:
+    gl::OpenGlViewer m_viewport;
     SofaViewer m_viewer;
 };
 

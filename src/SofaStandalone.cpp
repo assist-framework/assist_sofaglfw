@@ -1,11 +1,16 @@
-#include <SofaViewer.h>
+#include <SofaGui.h>
 #include <assist/core/helper/Scheduler.h>
 #include <assist/core/model/Context.h>
 #include <assist/sofaplugin/SofaRoot.h>
+#include <assist/visual/custom_gui/BaseCustomGUI.h>
+#include <assist/visual/custom_gui/CustomGUI/CustomGuiContext.h>
+#include <assist/visual/window/MainWindow.h>
 #include <GLFW/glfw3.h>
 
 #include <cstdlib>
+#include <iostream>
 #include <string_view>
+#include <vector>
 
 namespace assist::visual::imgui {
 namespace {
@@ -35,13 +40,8 @@ public:
 private:
     void tick()
     {
-        if (m_viewer.isOpen()) {
-            core::helper::Scheduler::removeScheduler(this);
-            return;
-        }
-
-        // SofaViewer needs the ASSIST GLFW/OpenGL context as its host. Plugin
-        // loading may happen before the first visible frame, so simply wait.
+        // Wait until ASSIST owns a GLFW/OpenGL context. The SOFA view itself
+        // remains a tab in that context; no second GUI loop or window is made.
         if (!glfwGetCurrentContext())
             return;
 
@@ -49,16 +49,29 @@ private:
         if (!roots || roots->get().empty())
             return;
 
-        for (auto * root : roots->get()) {
-            if (root && m_viewer.open(root)) {
+        auto * container = core::RootContext::getRootContext()->internalData().get_or_create<visual::CustomGuiContainer>();
+        auto * backend = visual::MainWindow::getBackend();
+        std::vector<visual::MainWindow *> windows;
+        backend->getMainWindows(windows);
+        if (windows.empty()) return;
+        auto * window = visual::MainWindow::getActiveWindow();
+        if (!window) window = windows.front();
+        for (auto & gui : container->getCustomGui()) {
+            if (auto * sofaGui = dynamic_cast<SofaGui *>(gui.get())) {
+                window->selectTab(sofaGui->getName());
                 core::helper::Scheduler::removeScheduler(this);
                 return;
             }
         }
+        if (auto * gui = container->createCustomGUI("SofaGui")) {
+            gui->setWindowId(window->getId());
+            window->selectTab(gui->getName());
+            std::cout << "[SOFA GUI] Opened ASSIST SOFA viewport tab" << std::endl;
+            core::helper::Scheduler::removeScheduler(this);
+        }
     }
 
     bool m_installed { false };
-    SofaViewer m_viewer;
 };
 
 SofaStandaloneController& standaloneController()

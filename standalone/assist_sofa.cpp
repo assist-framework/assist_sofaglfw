@@ -26,36 +26,36 @@ std::filesystem::path launcherDirectory(const char * argv0)
     return {};
 }
 
-std::string findAssistMain(const char * argv0)
+std::string findAssistGui(const char * argv0)
 {
-    if (const char * explicitPath = std::getenv("ASSIST_MAIN_EXECUTABLE"); explicitPath && *explicitPath)
+    if (const char * explicitPath = std::getenv("ASSIST_GUI_EXECUTABLE"); explicitPath && *explicitPath)
         return explicitPath;
 
     const auto dir = launcherDirectory(argv0);
     if (!dir.empty()) {
-        const auto sibling = dir / "assist_main";
+        const auto sibling = dir / "assist_gui";
         std::error_code ec;
         if (std::filesystem::exists(sibling, ec) && !ec)
             return sibling.string();
     }
 
-    return "assist_main";
+    return "assist_gui";
 }
 
 void printHelp(const char * argv0)
 {
     std::cout
         << "Usage: " << (argv0 ? argv0 : "assist_sofa") << " [ASSIST arguments] <scene>\n\n"
-        << "Starts the normal ASSIST executable in SOFA-primary mode. The file is\n"
+        << "Starts the normal ASSIST GUI with a SOFA view in its main tab.\n"
+        << "The file is\n"
         << "forwarded unchanged to ASSIST, so .scn, .flow, .ts, .cm and any future\n"
         << "extension supported by AstParserRegistry keep using the normal loader.\n\n"
         << "Behaviour:\n"
-        << "  - the first SofaRoot is opened automatically in upstream SofaImGui;\n"
-        << "  - the ASSIST window is kept alive but hidden while SOFA is primary;\n"
-        << "  - F10 in the SOFA window shows/focuses ASSIST;\n"
-        << "  - closing the SOFA GUI brings ASSIST back instead of exiting.\n\n"
+        << "  - the first SofaRoot is rendered in an ASSIST GUI tab;\n"
+        << "  - F10 selects the ASSIST GUI panel for opening other views;\n"
+        << "  - the ASSIST window and scheduler remain active.\n\n"
         << "Environment:\n"
-        << "  ASSIST_MAIN_EXECUTABLE=/path/to/assist_main  override executable lookup\n";
+        << "  ASSIST_GUI_EXECUTABLE=/path/to/assist_gui  override executable lookup\n";
 }
 
 } // namespace
@@ -70,13 +70,14 @@ int main(int argc, char ** argv)
     }
 
 #if defined(__linux__) || defined(__APPLE__)
-    setenv("ASSIST_SOFA_STANDALONE", "1", 1);
     setenv("ASSIST_SOFA_AUTOSTART", "1", 1);
 
-    const std::string assistMain = findAssistMain(argv[0]);
+    const std::string assistMain = findAssistGui(argv[0]);
     std::vector<char*> forwarded;
-    forwarded.reserve(static_cast<std::size_t>(argc) + 1);
+    forwarded.reserve(static_cast<std::size_t>(argc) + 3);
     forwarded.push_back(const_cast<char*>(assistMain.c_str()));
+    forwarded.push_back(const_cast<char*>("-load"));
+    forwarded.push_back(const_cast<char*>("assist_sofaglfw"));
     for (int i = 1; i < argc; ++i)
         forwarded.push_back(argv[i]);
     forwarded.push_back(nullptr);
@@ -84,7 +85,7 @@ int main(int argc, char ** argv)
     execvp(assistMain.c_str(), forwarded.data());
     std::cerr << "assist_sofa: cannot execute '" << assistMain << "': "
               << std::strerror(errno) << "\n"
-              << "Set ASSIST_MAIN_EXECUTABLE if assist_main is not next to assist_sofa or in PATH.\n";
+              << "Set ASSIST_GUI_EXECUTABLE if assist_gui is not next to assist_sofa or in PATH.\n";
     return 127;
 #else
     std::cerr << "assist_sofa launcher is currently implemented for POSIX systems.\n";

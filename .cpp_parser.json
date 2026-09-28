@@ -1,5 +1,5 @@
 {
-    "dependencies": "assist_sofa;assist_imgui;assist_glfw;assist_sofaglfw_upstream",
+    "dependencies": "assist_sofa;assist_imgui;assist_glfw;assist_imgui_gl;assist_sofa_gl;assist_sofaglfw_upstream",
     "module": "assist_sofaglfw",
     "sources": {
         "src/AssistSofaUpstreamBridge.h": {
@@ -13,13 +13,13 @@
                         {
                             "class": "SofaGui",
                             "params": [
-                                "\"Open the upstream SOFA ImGui interface for an Assist SofaRoot\""
+                                "\"Render SOFA in an ASSIST tab; optionally open upstream SOFA ImGui\""
                             ]
                         }
                     ]
                 }
             },
-            "file_hash": "625aeeca33154068",
+            "file_hash": "49d9744ee00f764d",
             "include_path": "SofaGui.cpp"
         },
         "src/SofaGui.h": {
@@ -29,20 +29,20 @@
                         "visual::BaseCustomGUI"
                     ],
                     "members": {
-                        "m_viewer": "SofaViewer"
+                        "m_viewer": "SofaViewer",
+                        "m_viewport": "gl::OpenGlViewer"
                     },
                     "namespace": "assist::visual::imgui"
                 }
             },
-            "file_hash": "d18a28d7766fcc1f",
+            "file_hash": "b7af163a937b9ba3",
             "include_path": "SofaGui.h"
         },
         "src/SofaStandalone.cpp": {
             "classes": {
                 "SofaStandaloneController": {
                     "members": {
-                        "m_installed": "bool",
-                        "m_viewer": "SofaViewer"
+                        "m_installed": "bool"
                     },
                     "methods": [
                         "void install()",
@@ -57,7 +57,7 @@
                     "namespace": "assist::visual::imgui"
                 }
             },
-            "file_hash": "5757c70053200cc7",
+            "file_hash": "2eeea7e96ecb1576",
             "include_path": "SofaStandalone.cpp"
         },
         "src/SofaViewer.h": {
