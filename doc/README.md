@@ -9,7 +9,8 @@ The plugin has two modes:
 
 1. the ASSIST `SofaGui` tab renders loaded `SofaRoot` scenes and can optionally
    open upstream SofaImGui;
-2. the `assist_sofa` executable starts ASSIST with that tab selected.
+2. the `assist_sofa` executable loads through ASSIST, then opens the upstream
+   legacy SOFA window as its initial GUI.
 
 ## Standalone launcher
 
@@ -26,11 +27,13 @@ arguments unchanged, adds `-load assist_sofaglfw`, and enables one environment f
 
 ```text
 ASSIST_SOFA_AUTOSTART=1
+ASSIST_SOFA_STANDALONE=1
 ```
 
 Consequently the scene extension is handled by the normal
 `AstParserRegistry`. If `.cm`, `.flow`, `.ts`, `.scn`, or a future format loads a
-`SofaRoot`, ASSIST automatically opens a `SofaGui` tab. If a file contains no
+`SofaRoot`, ASSIST opens the legacy SOFA GUI. If there are several roots, an
+ASSIST selector lets you choose one before opening it. If a file contains no
 `SofaRoot`, ASSIST remains in its ordinary interface.
 
 The launcher first looks for `assist_gui` next to itself and then in `PATH`.
@@ -45,14 +48,13 @@ arguments are passed to `assist_gui` unchanged.
 
 ## Switching between SOFA and ASSIST
 
-The SOFA viewport is rendered by an ASSIST `OpenGlViewer` inside `SofaGui`.
-ASSIST owns the primary GLFW window, ImGui context, and scheduler. Press
-**F10** or click **ASSIST GUI** to select the normal GUI panel and create editor
-or other specialized tabs. Select `SofaGui` to return to the SOFA viewport.
+The legacy SOFA GUI owns its own GLFW window and ImGui context. ASSIST keeps
+its host window and scheduler alive while the SOFA window is in front. Press
+**F10** in SOFA to reveal the ASSIST window, where you can open an editor or
+other specialized views. Closing SOFA also reveals ASSIST.
 
-The **Open upstream SOFA GUI** button remains available when the complete
-upstream SofaImGui interface is needed. It is an optional second window and
-is not used by the normal `assist_sofa` launch path.
+Normal `assist_gui` usage still offers the ASSIST `SofaGui` OpenGL tab, with an
+explicit **Open legacy SOFA GUI** button.
 
 The `ASSIST` panel uses SofaImGui's public `BaseAdditionalGUI` /
 `MainAdditionGUIRegistry` extension API when that API is available in the

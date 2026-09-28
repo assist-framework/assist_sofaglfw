@@ -46,14 +46,14 @@ void printHelp(const char * argv0)
 {
     std::cout
         << "Usage: " << (argv0 ? argv0 : "assist_sofa") << " [ASSIST arguments] <scene>\n\n"
-        << "Starts the normal ASSIST GUI with a SOFA view in its main tab.\n"
+        << "Loads the scene with ASSIST, then opens the legacy SOFA GUI.\n"
         << "The file is\n"
         << "forwarded unchanged to ASSIST, so .scn, .flow, .ts, .cm and any future\n"
         << "extension supported by AstParserRegistry keep using the normal loader.\n\n"
         << "Behaviour:\n"
-        << "  - the first SofaRoot is rendered in an ASSIST GUI tab;\n"
-        << "  - F10 selects the ASSIST GUI panel for opening other views;\n"
-        << "  - the ASSIST window and scheduler remain active.\n\n"
+        << "  - one SofaRoot opens directly in the legacy SOFA window;\n"
+        << "  - multiple SofaRoots show an ASSIST selector first;\n"
+        << "  - F10 shows the still-running ASSIST GUI.\n\n"
         << "Environment:\n"
         << "  ASSIST_GUI_EXECUTABLE=/path/to/assist_gui  override executable lookup\n";
 }
@@ -71,6 +71,7 @@ int main(int argc, char ** argv)
 
 #if defined(__linux__) || defined(__APPLE__)
     setenv("ASSIST_SOFA_AUTOSTART", "1", 1);
+    setenv("ASSIST_SOFA_STANDALONE", "1", 1);
 
     const std::string assistMain = findAssistGui(argv[0]);
     std::vector<char*> forwarded;

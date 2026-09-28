@@ -17,6 +17,7 @@ protected:
 private:
     gl::OpenGlViewer m_viewport;
     SofaViewer m_viewer;
+    size_t m_selectedRoot { 0 };
 };
 
 }

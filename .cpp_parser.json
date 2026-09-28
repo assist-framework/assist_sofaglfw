@@ -19,7 +19,7 @@
                     ]
                 }
             },
-            "file_hash": "49d9744ee00f764d",
+            "file_hash": "91c7bd2b3496d086",
             "include_path": "SofaGui.cpp"
         },
         "src/SofaGui.h": {
@@ -29,20 +29,22 @@
                         "visual::BaseCustomGUI"
                     ],
                     "members": {
+                        "m_selectedRoot": "size_t",
                         "m_viewer": "SofaViewer",
                         "m_viewport": "gl::OpenGlViewer"
                     },
                     "namespace": "assist::visual::imgui"
                 }
             },
-            "file_hash": "b7af163a937b9ba3",
+            "file_hash": "511e157a2237b2fc",
             "include_path": "SofaGui.h"
         },
         "src/SofaStandalone.cpp": {
             "classes": {
                 "SofaStandaloneController": {
                     "members": {
-                        "m_installed": "bool"
+                        "m_installed": "bool",
+                        "m_viewer": "SofaViewer"
                     },
                     "methods": [
                         "void install()",
@@ -57,7 +59,7 @@
                     "namespace": "assist::visual::imgui"
                 }
             },
-            "file_hash": "2eeea7e96ecb1576",
+            "file_hash": "26eb9bad28f9544c",
             "include_path": "SofaStandalone.cpp"
         },
         "src/SofaViewer.h": {

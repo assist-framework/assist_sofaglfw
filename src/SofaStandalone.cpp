@@ -1,4 +1,5 @@
 #include <SofaGui.h>
+#include <SofaViewer.h>
 #include <assist/core/helper/Scheduler.h>
 #include <assist/core/model/Context.h>
 #include <assist/sofaplugin/SofaRoot.h>
@@ -40,14 +41,22 @@ public:
 private:
     void tick()
     {
-        // Wait until ASSIST owns a GLFW/OpenGL context. The SOFA view itself
-        // remains a tab in that context; no second GUI loop or window is made.
+        // ASSIST loads the scene and owns the runtime. The upstream SOFA GUI
+        // takes the foreground only after the ASSIST GLFW context exists.
         if (!glfwGetCurrentContext())
             return;
 
         auto roots = core::RootContext::getRootContext()->getFastAccess<sofaplugin::SofaRoot>();
         if (!roots || roots->get().empty())
             return;
+
+        if (roots->get().size() == 1) {
+            const bool opened = m_viewer.open(roots->get().front());
+            if (opened) std::cout << "[SOFA GUI] Opened legacy SOFA viewer; F10 shows ASSIST" << std::endl;
+            else std::cerr << "[SOFA GUI] Could not open legacy viewer; ASSIST remains available" << std::endl;
+            core::helper::Scheduler::removeScheduler(this);
+            return;
+        }
 
         auto * container = core::RootContext::getRootContext()->internalData().get_or_create<visual::CustomGuiContainer>();
         auto * backend = visual::MainWindow::getBackend();
@@ -66,12 +75,13 @@ private:
         if (auto * gui = container->createCustomGUI("SofaGui")) {
             gui->setWindowId(window->getId());
             window->selectTab(gui->getName());
-            std::cout << "[SOFA GUI] Opened ASSIST SOFA viewport tab" << std::endl;
+            std::cout << "[SOFA GUI] Select a SofaRoot, then open the legacy viewer" << std::endl;
             core::helper::Scheduler::removeScheduler(this);
         }
     }
 
     bool m_installed { false };
+    SofaViewer m_viewer;
 };
 
 SofaStandaloneController& standaloneController()
