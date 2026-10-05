@@ -4,6 +4,18 @@ project(assist_sofaglfw)
 set(CMAKE_CXX_STANDARD 17)
 add_compile_options(-Wno-deprecated -Wno-deprecated-declarations)
 
+# SofaGLFW uses sofa_find_package(FFMPEG_exec), whose FindFFMPEG_exec.cmake
+# lives in the embedded SOFA source tree. CMAKE_MODULE_PATH changes made while
+# configuring the sibling assist_sofa directory do not propagate back to this
+# sibling directory, so expose that upstream module locally instead of making
+# CMake look for a non-existent FFMPEG_execConfig.cmake package.
+set(_assist_sofaglfw_sofa_modules
+    "${CMAKE_CURRENT_SOURCE_DIR}/../assist_sofa/sofa/cmake/Modules")
+if(IS_DIRECTORY "${_assist_sofaglfw_sofa_modules}")
+    list(PREPEND CMAKE_MODULE_PATH "${_assist_sofaglfw_sofa_modules}")
+endif()
+unset(_assist_sofaglfw_sofa_modules)
+
 # SofaImGui calls this hook, but its sources are provided by Git submodules.
 # Keep the hook empty so configuring this plugin never downloads code.
 macro(sofa_fetch_dependency)
