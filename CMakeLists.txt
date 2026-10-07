@@ -154,7 +154,6 @@ target_include_directories(assist_sofaglfw_upstream PUBLIC src/)
 target_link_libraries(assist_sofaglfw_upstream PRIVATE assist_sofa SofaImGui)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
-assist_create_plugin(${PROJECT_NAME})
 target_link_libraries(${PROJECT_NAME}
     assist_sofa
     assist_imgui
@@ -164,13 +163,14 @@ target_link_libraries(${PROJECT_NAME}
     assist_sofaglfw_upstream
 )
 
-assist_create_autoload(${PROJECT_NAME}
-    assist_sofa
-    assist_imgui
-    assist_glfw
-    assist_imgui_gl
-    assist_sofa_gl
-)
+assist_create_plugin(${PROJECT_NAME}
+    auto-load [[
+assist_sofa
+assist_imgui
+assist_glfw
+assist_imgui_gl
+assist_sofa_gl
+]])
 
 # Small standalone entry point. It intentionally reuses assist_main instead of
 # duplicating ASSIST initialization/argument parsing. This keeps every current
