@@ -2,7 +2,78 @@ cmake_minimum_required(VERSION 3.10)
 project(assist_sofaglfw)
 
 set(CMAKE_CXX_STANDARD 17)
-add_compile_options(-Wno-deprecated -Wno-deprecated-declarations)
+
+# This wrapper embeds several upstream projects but also injects ASSIST-owned
+# sources into SofaGLFW/SofaImGui.  Never disable warnings directory-wide:
+# doing so would hide diagnostics in GlfwGuard.cpp, AssistSofaImGuiExtension.cpp
+# and the native assist_sofaglfw targets.
+#
+# Instead, silence only the source files that already belong to an upstream
+# target at the time this helper is called.  Never copy an upstream target's
+# include-directory properties: some contain list-valued generator expressions
+# whose grouping is lost when they are read back and re-injected.
+# ASSIST sources injected afterwards retain the normal project warning policy.
+function(_assist_sofaglfw_mark_external_target TARGET_NAME)
+    if(NOT TARGET ${TARGET_NAME})
+        return()
+    endif()
+
+    get_target_property(_assist_external_alias ${TARGET_NAME} ALIASED_TARGET)
+    if(_assist_external_alias)
+        set(_assist_external_target "${_assist_external_alias}")
+    else()
+        set(_assist_external_target "${TARGET_NAME}")
+    endif()
+
+    get_target_property(_assist_external_type ${_assist_external_target} TYPE)
+
+    # Do not read and re-inject INCLUDE_DIRECTORIES or
+    # INTERFACE_INCLUDE_DIRECTORIES here.  Upstream targets can legitimately
+    # store several paths inside a single generator expression such as
+    # $<BUILD_INTERFACE:path1;path2>.  CMake list expansion loses that grouping
+    # when the property is copied and can turn it into invalid relative paths.
+    #
+    # Header-only targets have no upstream translation units to silence.
+    if(_assist_external_type STREQUAL "INTERFACE_LIBRARY")
+        return()
+    endif()
+
+    # TARGET_DIRECTORY source properties are available since CMake 3.18.
+    # On older CMake, keep warnings enabled rather than falling back to a
+    # target-wide -w that would also hide diagnostics in later ASSIST sources.
+    if(CMAKE_VERSION VERSION_LESS "3.18")
+        message(STATUS
+            "ASSIST SofaGLFW: CMake < 3.18; keeping warnings enabled for external target ${TARGET_NAME}")
+        return()
+    endif()
+
+    get_target_property(_assist_external_source_dir
+        ${_assist_external_target} SOURCE_DIR)
+    get_target_property(_assist_external_sources
+        ${_assist_external_target} SOURCES)
+
+    foreach(_assist_external_source IN LISTS _assist_external_sources)
+        if(_assist_external_source MATCHES "^\\$<")
+            continue()
+        endif()
+
+        if(IS_ABSOLUTE "${_assist_external_source}")
+            set(_assist_external_source_abs "${_assist_external_source}")
+        else()
+            get_filename_component(_assist_external_source_abs
+                "${_assist_external_source}" ABSOLUTE
+                BASE_DIR "${_assist_external_source_dir}")
+        endif()
+
+        set_property(SOURCE "${_assist_external_source_abs}"
+            TARGET_DIRECTORY ${_assist_external_target}
+            APPEND PROPERTY COMPILE_OPTIONS
+            "$<$<COMPILE_LANG_AND_ID:C,GNU,Clang,AppleClang>:-w>"
+            "$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-w>"
+            "$<$<COMPILE_LANG_AND_ID:C,MSVC>:/w>"
+            "$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/w>")
+    endforeach()
+endfunction()
 
 # SofaGLFW uses sofa_find_package(FFMPEG_exec), whose FindFFMPEG_exec.cmake
 # lives in the embedded SOFA source tree. CMAKE_MODULE_PATH changes made while
@@ -22,7 +93,10 @@ macro(sofa_fetch_dependency)
 endmacro()
 
 add_subdirectory(simpleini)
+_assist_sofaglfw_mark_external_target(SimpleIni)
+
 add_subdirectory(nativefiledialog-extended)
+_assist_sofaglfw_mark_external_target(nfd)
 
 set(imgui_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/imgui-docking")
 set(ImPlot_SOURCE_DIR "${implot_SOURCE_DIR}/implot")
@@ -35,12 +109,14 @@ endif()
 # Keep SofaGLFW/SofaImGui entirely upstream. The only additions are sources
 # owned by this plugin and injected at build time; no upstream file is patched.
 add_subdirectory(SofaGLFW/SofaGLFW)
+_assist_sofaglfw_mark_external_target(SofaGLFW)
 target_compile_definitions(SofaGLFW PRIVATE GLFW_PLATFORM=3)
 target_compile_definitions(SofaGLFW PRIVATE GLFW_PLATFORM_X11=3)
 target_compile_definitions(SofaGLFW PRIVATE glfwTerminate=assist_sofaglfw_glfw_terminate)
 target_sources(SofaGLFW PRIVATE src/GlfwGuard.cpp)
 
 add_subdirectory(SofaGLFW/SofaImGui)
+_assist_sofaglfw_mark_external_target(SofaImGui)
 
 # This tiny extension is compiled *inside* SofaImGui so it uses exactly the
 # Dear ImGui ABI/version selected by upstream SofaImGui. It registers an
