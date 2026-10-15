@@ -96,6 +96,10 @@ add_subdirectory(simpleini)
 _assist_sofaglfw_mark_external_target(SimpleIni)
 
 add_subdirectory(nativefiledialog-extended)
+# NFD is a static library linked into the shared SofaImGui library. Its
+# GTK/Wayland objects must be compiled with -fPIC (independently of global
+# CMAKE_POSITION_INDEPENDENT_CODE and without patching upstream NFD).
+set_target_properties(nfd PROPERTIES POSITION_INDEPENDENT_CODE ON)
 _assist_sofaglfw_mark_external_target(nfd)
 
 set(imgui_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/imgui-docking")
@@ -151,7 +155,7 @@ find_package(assist_sofa_gl REQUIRED)
 # separately from ASSIST's own ImGui-facing plugin target.
 add_library(assist_sofaglfw_upstream SHARED src/SofaViewer.cpp)
 target_include_directories(assist_sofaglfw_upstream PUBLIC src/)
-target_link_libraries(assist_sofaglfw_upstream PRIVATE assist_sofa SofaImGui)
+target_link_libraries(assist_sofaglfw_upstream PRIVATE assist_sofa SofaImGui assist_glfw)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
 target_link_libraries(${PROJECT_NAME}
@@ -177,6 +181,10 @@ assist_sofa_gl
 # and future AST loader (.scn/.flow/.ts/.cm/...) on the exact normal code path.
 add_executable(assist_runSofa standalone/assist_sofa.cpp)
 set_target_properties(assist_runSofa PROPERTIES OUTPUT_NAME assist_sofa)
+# Same default demo as upstream runSofaGLFW, resolved independently of cwd.
+# The launcher still sends every scene through ASSIST's AST registry.
+target_compile_definitions(assist_runSofa PRIVATE
+    "ASSIST_SOFA_CADUCEUS_SOURCE=\"${CMAKE_CURRENT_SOURCE_DIR}/../assist_sofa/sofa/examples/Demos/caduceus.scn\"")
 
 include(GNUInstallDirs)
 install(TARGETS assist_runSofa RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

@@ -2,6 +2,7 @@
 #include <AssistSofaUpstreamBridge.h>
 #include <assist/sofaplugin/SofaRoot.h>
 #include <assist/core/helper/Scheduler.h>
+#include <assist/visual/NativeWindowRegistry.h>
 #include <SofaImGui/ImGuiGUI.h>
 #include <sofa/gui/common/BaseGUI.h>
 #include <sofa/core/visual/VisualParams.h>
@@ -12,6 +13,7 @@
 #include <filesystem>
 #include <iostream>
 #include <string_view>
+#include <vector>
 
 namespace assist::visual::imgui {
 
@@ -67,6 +69,7 @@ void assistCloseCallback(GLFWwindow * window)
     {
         glfwSetWindowShouldClose(window, GLFW_FALSE);
         glfwHideWindow(window);
+        visual::setManagedGLFWWindowParticipating(window, false);
         return;
     }
 
@@ -106,6 +109,12 @@ bool SofaViewer::open(sofaplugin::SofaRoot * root) {
 
     m_impl->standalone = environmentFlag("ASSIST_SOFA_STANDALONE");
     m_impl->hostWindow = glfwGetCurrentContext();
+    if (m_impl->standalone) {
+        // The scheduler might leave the hidden sharing context current.
+        // In standalone mode explicitly use the ASSIST MainWindow context.
+        if (auto * host = visual::firstManagedGLFWWindow())
+            m_impl->hostWindow = host;
+    }
     RestoreGLFWContext restoreContext(m_impl->hostWindow);
     m_impl->previousConfigPath = sofa::gui::common::BaseGUI::getConfigDirectoryPath();
     sofa::gui::common::BaseGUI::setConfigDirectoryPath(configurationPath().string(), true);
@@ -150,6 +159,9 @@ bool SofaViewer::open(sofaplugin::SofaRoot * root) {
 
     m_impl->viewer = std::move(viewer);
     activeViewer = this;
+    // SofaGLFW retains sole ownership of its native GLFW window.
+    // The ASSIST backend tracks only its participation in app lifetime.
+    visual::registerExternalGLFWWindow(m_impl->sofaWindow);
 
     // Register the ASSIST panel through SofaImGui's public AdditionalGUI API.
     // The implementation is compiled into the SofaImGui target so it uses
@@ -167,6 +179,7 @@ bool SofaViewer::open(sofaplugin::SofaRoot * root) {
         previousAssistCloseCallback = glfwSetWindowCloseCallback(m_impl->hostWindow, assistCloseCallback);
         glfwSetWindowShouldClose(m_impl->hostWindow, GLFW_FALSE);
         glfwHideWindow(m_impl->hostWindow);
+        visual::setManagedGLFWWindowParticipating(m_impl->hostWindow, false);
         m_impl->assistWindowHidden = true;
     }
 
@@ -218,16 +231,17 @@ void SofaViewer::close() {
         }
         m_impl->viewer.reset();
     }
+    // Safe even if SofaGLFW destroyed this window in runLoop(): this only
+    // removes its opaque pointer from the backend registry.
+    visual::unregisterExternalGLFWWindow(m_impl->sofaWindow);
     sofa::core::visual::VisualParams::defaultInstance()->drawTool() = m_impl->previousDrawTool;
     sofa::gui::common::BaseGUI::setConfigDirectoryPath(m_impl->previousConfigPath);
     if (m_impl->hadAnimation && m_impl->root) {
         core::helper::Scheduler::addScheduler(m_impl->root.get(), "SofaAnimate", m_impl->previousAnimation, m_impl->previousPeriod);
     }
 
-    // A standalone SOFA window closing must not leave the process apparently
-    // dead. Bring the still-owned ASSIST window back instead.
-    if (m_impl->standalone && m_impl->hostWindow)
-        showAssistWindow();
+    // Do not reopen the hidden ASSIST bootstrap after SOFA closes.
+    // The GLFW backend will stop the scheduler if no active window remains.
 
     assist_sofaglfw_set_assist_window(nullptr);
     m_impl->root.reset();
@@ -249,6 +263,7 @@ bool SofaViewer::showAssistWindow() {
 
     glfwSetWindowShouldClose(m_impl->hostWindow, GLFW_FALSE);
     glfwShowWindow(m_impl->hostWindow);
+    visual::setManagedGLFWWindowParticipating(m_impl->hostWindow, true);
     if (glfwGetWindowAttrib(m_impl->hostWindow, GLFW_ICONIFIED) == GLFW_TRUE)
         glfwRestoreWindow(m_impl->hostWindow);
     glfwFocusWindow(m_impl->hostWindow);

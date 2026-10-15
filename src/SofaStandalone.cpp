@@ -6,6 +6,7 @@
 #include <assist/visual/custom_gui/BaseCustomGUI.h>
 #include <assist/visual/custom_gui/CustomGUI/CustomGuiContext.h>
 #include <assist/visual/window/MainWindow.h>
+#include <assist/visual/GlfwBackend.h>
 #include <GLFW/glfw3.h>
 
 #include <cstdlib>
@@ -24,6 +25,18 @@ bool environmentFlag(const char * name)
 
     const std::string_view v(value);
     return v != "0" && v != "false" && v != "FALSE" && v != "off" && v != "OFF" && v != "no" && v != "NO";
+}
+
+void showAssistFallback()
+{
+    std::vector<visual::MainWindow *> windows;
+    visual::MainWindow::getBackend()->getMainWindows(windows);
+    if (windows.empty()) return;
+    auto * native = visual::GlfwBackend::getGLFWWindow(windows.front());
+    if (!native) return;
+    glfwShowWindow(native);
+    visual::GlfwBackend::setManagedWindowParticipating(native, true);
+    glfwFocusWindow(native);
 }
 
 class SofaStandaloneController
@@ -47,13 +60,22 @@ private:
             return;
 
         auto roots = core::RootContext::getRootContext()->getFastAccess<sofaplugin::SofaRoot>();
-        if (!roots || roots->get().empty())
+        if (!roots || roots->get().empty()) {
+            // Initial AST loading finishes before Scheduler::start; no root
+            // means a bad or missing scene, not a pending asynchronous load.
+            std::cerr << "[SOFA GUI] No SofaRoot; showing ASSIST instead" << std::endl;
+            showAssistFallback();
+            core::helper::Scheduler::removeScheduler(this);
             return;
+        }
 
         if (roots->get().size() == 1) {
             const bool opened = m_viewer.open(roots->get().front());
             if (opened) std::cout << "[SOFA GUI] Opened legacy SOFA viewer; F10 shows ASSIST" << std::endl;
-            else std::cerr << "[SOFA GUI] Could not open legacy viewer; ASSIST remains available" << std::endl;
+            else {
+                std::cerr << "[SOFA GUI] Could not open legacy viewer; ASSIST remains available" << std::endl;
+                showAssistFallback();
+            }
             core::helper::Scheduler::removeScheduler(this);
             return;
         }
@@ -65,6 +87,9 @@ private:
         if (windows.empty()) return;
         auto * window = visual::MainWindow::getActiveWindow();
         if (!window) window = windows.front();
+        // The SOFA root selector lives in ASSIST; show the host when there
+        // are multiple roots rather than leave its native window invisible.
+        showAssistFallback();
         for (auto & gui : container->getCustomGui()) {
             if (auto * sofaGui = dynamic_cast<SofaGui *>(gui.get())) {
                 window->selectTab(sofaGui->getName());
