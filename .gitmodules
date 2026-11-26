@@ -5,6 +5,7 @@
 [submodule "simpleini"]
 	path = simpleini
 	url = https://github.com/brofield/simpleini.git
+	update = none
 [submodule "nativefiledialog-extended"]
 	path = nativefiledialog-extended
 	url = https://github.com/btzy/nativefiledialog-extended
