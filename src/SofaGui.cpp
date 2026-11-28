@@ -3,6 +3,7 @@
 #include <assist/visual/custom_gui/CustomGUI/CustomGuiContext.h>
 #include <assist/core/model/Context.h>
 #include <assist/sofaplugin/SofaRoot.h>
+#include <assist/sofaplugin/SofaExternalViewer.h>
 #include <imgui.h>
 #include <cstdlib>
 
@@ -42,6 +43,10 @@ void SofaGui::draw(visual::MainWindow * window) {
 }
 
 int SofaGuiInt = visual::CustomGUIFactory::RegisterClass()
-    .add<SofaGui>("Render SOFA in an ASSIST tab; optionally open upstream SOFA ImGui");
+    .addWithLauncher<SofaGui>("Open the legacy SOFA viewer", [] {
+        auto roots = core::RootContext::getRootContext()->getFastAccess<sofaplugin::SofaRoot>();
+        return roots && !roots->get().empty() &&
+            sofaplugin::SofaExternalViewer::open(roots->get().front());
+    });
 
 }

@@ -11,6 +11,10 @@ public:
     SofaGui();
     ~SofaGui() override;
 
+    const char* description() const override {
+        return "Open the legacy SOFA viewer for the current SofaRoot.";
+    }
+
 protected:
     void draw(visual::MainWindow * window) override;
 

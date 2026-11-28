@@ -1,6 +1,7 @@
 #include <SofaViewer.h>
 #include <AssistSofaUpstreamBridge.h>
 #include <assist/sofaplugin/SofaRoot.h>
+#include <assist/sofaplugin/SofaExternalViewer.h>
 #include <assist/core/helper/Scheduler.h>
 #include <assist/visual/NativeWindowRegistry.h>
 #include <SofaImGui/ImGuiGUI.h>
@@ -31,6 +32,26 @@ bool environmentFlag(const char * name)
     const std::string_view v(value);
     return v != "0" && v != "false" && v != "FALSE" && v != "off" && v != "OFF" && v != "no" && v != "NO";
 }
+
+SofaViewer& graphLaunchedViewer()
+{
+    // Process-lifetime ownership matches SofaGLFW's window/scheduler lifetime
+    // and lets a graph double-click reopen/focus the same native viewer.
+    static auto * viewer = new SofaViewer();
+    return *viewer;
+}
+
+bool openExternalViewer(sofaplugin::SofaRoot * root)
+{
+    if (activeViewer)
+        return activeViewer->focusSofaWindow();
+    return graphLaunchedViewer().open(root);
+}
+
+const bool externalViewerRegistered = [] {
+    sofaplugin::SofaExternalViewer::setLauncher(&openExternalViewer);
+    return true;
+}();
 
 struct RestoreGLFWContext {
     explicit RestoreGLFWContext(GLFWwindow * context) : previous(context) {}
