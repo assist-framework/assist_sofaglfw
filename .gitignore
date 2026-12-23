@@ -1,0 +1,3 @@
+# Retired local dependency checkout. The shared wrapper lives in
+# assist/extlibs/nativefiledialog-extended.
+/nativefiledialog-extended/
