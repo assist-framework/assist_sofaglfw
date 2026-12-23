@@ -75,52 +75,21 @@ function(_assist_sofaglfw_mark_external_target TARGET_NAME)
     endforeach()
 endfunction()
 
-# SofaGLFW uses sofa_find_package(FFMPEG_exec), whose FindFFMPEG_exec.cmake
-# lives in the embedded SOFA source tree. CMAKE_MODULE_PATH changes made while
-# configuring the sibling assist_sofa directory do not propagate back to this
-# sibling directory, so expose that upstream module locally instead of making
-# CMake look for a non-existent FFMPEG_execConfig.cmake package.
-set(_assist_sofaglfw_sofa_modules
-    "${CMAKE_CURRENT_SOURCE_DIR}/../assist_sofa/sofa/cmake/Modules")
-if(IS_DIRECTORY "${_assist_sofaglfw_sofa_modules}")
-    list(PREPEND CMAKE_MODULE_PATH "${_assist_sofaglfw_sofa_modules}")
-endif()
-unset(_assist_sofaglfw_sofa_modules)
+add_assist_exlib(simpleini)
+add_assist_exlib(nativefiledialog_extended)
+add_assist_exlib(imgui_docking)
+add_assist_exlib(iconfontcppheaders)
+add_assist_exlib(imoguizmo)
 
-# SofaImGui calls this hook, but its sources are provided by Git submodules.
-# Keep the hook empty so configuring this plugin never downloads code.
-macro(sofa_fetch_dependency)
-endmacro()
-
-add_subdirectory(simpleini)
-_assist_sofaglfw_mark_external_target(SimpleIni)
-
-add_subdirectory(nativefiledialog-extended)
-# NFD is a static library linked into the shared SofaImGui library. Its
-# GTK/Wayland objects must be compiled with -fPIC (independently of global
-# CMAKE_POSITION_INDEPENDENT_CODE and without patching upstream NFD).
-set_target_properties(nfd PROPERTIES POSITION_INDEPENDENT_CODE ON)
-_assist_sofaglfw_mark_external_target(nfd)
-
-set(imgui_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/imgui-docking")
 set(ImPlot_SOURCE_DIR "${implot_SOURCE_DIR}/implot")
-set(IconFontCppHeaders_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/IconFontCppHeaders)
-set(imoguizmo_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/imoguizmo")
-if(NOT EXISTS "${imgui_SOURCE_DIR}/imgui.cpp" OR NOT EXISTS "${imoguizmo_SOURCE_DIR}/imoguizmo/imoguizmo.hpp")
-    message(FATAL_ERROR "Initialize the imgui-docking and imoguizmo Git submodules before building assist_sofaglfw")
-endif()
+add_assist_exlib(sofaglfw)
 
-# Keep SofaGLFW/SofaImGui entirely upstream. The only additions are sources
-# owned by this plugin and injected at build time; no upstream file is patched.
-add_subdirectory(SofaGLFW/SofaGLFW)
-_assist_sofaglfw_mark_external_target(SofaGLFW)
+# The wrappers own upstream configuration.  ASSIST adds only the local GLFW
+# lifecycle guard and the GUI extension compiled into the upstream targets.
 target_compile_definitions(SofaGLFW PRIVATE GLFW_PLATFORM=3)
 target_compile_definitions(SofaGLFW PRIVATE GLFW_PLATFORM_X11=3)
 target_compile_definitions(SofaGLFW PRIVATE glfwTerminate=assist_sofaglfw_glfw_terminate)
 target_sources(SofaGLFW PRIVATE src/GlfwGuard.cpp)
-
-add_subdirectory(SofaGLFW/SofaImGui)
-_assist_sofaglfw_mark_external_target(SofaImGui)
 
 # This tiny extension is compiled *inside* SofaImGui so it uses exactly the
 # Dear ImGui ABI/version selected by upstream SofaImGui. It registers an
